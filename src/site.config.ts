@@ -8,10 +8,10 @@ export const site = {
   bookSubtitle: 'A Martial Method for Engaging Culture',
   tagline: 'Equipping Christians and families to stand firm in biblical wisdom—without retreating from the culture.',
 
-  // TODO: real email addresses
-  contactEmail: 'watkinstkd@gmail.com',          // shown on the site and where contact messages are sent
-  newsletterFrom: 'Jeremy J. Watkins <watkinstkd@gmail.com>', // must be on a domain verified in Resend
-  replyTo: 'info@example.com',
+  // Email addresses (they start working once jeremyjwatkins.com has email set up)
+  contactEmail: 'info@jeremyjwatkins.com',  // shown on the site and where contact messages are sent
+  newsletterFrom: 'Jeremy J. Watkins <jeremy@jeremyjwatkins.com>', // must be on a domain verified in Resend
+  replyTo: 'jeremy@jeremyjwatkins.com',
 
   // TODO: real purchase links
   paperbackUrl: '#',
@@ -24,7 +24,7 @@ export const site = {
   academyName: 'Watkins Wrecking Crew Martial Arts',
   academyUrl: 'https://WatkinsWreckingCrew.com',
   academyLocation: 'Arlington, Texas',
-  year: 2026,
+  year: 2027,
 };
 
 export const categories = [
