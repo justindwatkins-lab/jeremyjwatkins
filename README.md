@@ -1,0 +1,39 @@
+# jeremyjwatkins.com
+
+Website for *Proverbial Apologetics* by Jeremy J. Watkins. Built with Astro and hosted on Cloudflare Workers (free plan).
+
+## What's in here
+- **Pages:** Home, The Book, Articles (blog), About, Contact
+- **Blog editor:** `/admin` — sign in, write, preview, publish, unpublish, delete
+- **Newsletter signup** → saved in the database, confirmation email through Resend (double opt-in)
+- **Contact form** → saved in the database and emailed to the contact address
+- **Admin → Subscribers / Messages** — see signups and messages, download subscribers as CSV
+
+## Things to fill in (all in `src/site.config.ts`)
+- `contactEmail`, `newsletterFrom`, `replyTo` — currently dummy `@example.com` addresses
+- `paperbackUrl`, `ebookUrl` — currently `#`
+- Replace the placeholder PDFs in `public/downloads/` (`chapter-1.pdf`, `mat-reflections-study-sheet.pdf`)
+
+## Cloudflare build settings
+Workers & Pages → `jeremyjwatkins` → Settings → Build: **Build command** `npm run build`, **Deploy command** `npx wrangler deploy`. If a build fails on the Node version, add a build variable `NODE_VERSION` = `22`.
+
+## One-time Cloudflare setup
+1. **Admin password.** Workers & Pages → `jeremyjwatkins` → Settings → *Variables and Secrets* → Add → type **Secret**, name `ADMIN_PASSWORD`, value = a long password. Optionally add a second secret `SESSION_SECRET` (any long random text). Then redeploy (Deployments → Retry, or push any change).
+2. **Database.** `wrangler.jsonc` asks Cloudflare to create a D1 database named `jeremyjwatkins-db` on the first deploy. Tables and the four sample articles are created automatically the first time the site is visited. If the first deploy fails with a database error, create it by hand: Storage & Databases → D1 → Create → name `jeremyjwatkins-db`; copy its ID into `wrangler.jsonc` as `"database_id": "..."` inside the `d1_databases` entry.
+3. **Email (later, once the real domain exists).** In Resend, add and verify the domain, create an API key, then add it as a Secret named `RESEND_API_KEY`. Update `newsletterFrom` to an address on that domain. Until then, signups and messages are still saved and visible in Admin.
+
+## Changing the web address later
+When jeremyjwatkins.com is ready: Workers & Pages → `jeremyjwatkins` → Settings → Domains & Routes → Add → Custom domain. Then change `SITE_URL` in `wrangler.jsonc` to `https://jeremyjwatkins.com`.
+
+## Running it on your own computer (optional)
+Needs Node.js 22.12 or newer.
+```
+npm install
+cp dev.vars.example .dev.vars     # then edit the password
+npm run build && npx wrangler dev
+```
+
+## Notes
+- Posts are written in simple Markdown; the editor has a toolbar and a Preview tab.
+- Raw HTML typed into a post is shown as plain text (not run), for safety.
+- Blog images are not supported yet (would need Cloudflare R2). Link to hosted images for now.

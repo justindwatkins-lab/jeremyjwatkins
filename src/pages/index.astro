@@ -1,0 +1,92 @@
+---
+export const prerender = false;
+import Base from '../layouts/Base.astro';
+import Signup from '../components/Signup.astro';
+import { site, categoryShort } from '../site.config';
+import { listPublished, readMinutes } from '../lib/db';
+let latest: Awaited<ReturnType<typeof listPublished>> = [];
+try { latest = (await listPublished(undefined, 3)); } catch (e) { console.error(e); }
+---
+<Base>
+  <section class="band band--navy" style="padding:96px 0 104px">
+    <div class="container hero">
+      <div class="text">
+        <div class="eyebrow" style="margin-bottom:28px">{site.bookTitle}</div>
+        <h1 class="h1" style="font-weight:500">Stand firm in biblical wisdom—without retreating from the culture.</h1>
+        <p class="lead" style="margin:28px 0 20px;max-width:560px">A repeatable, Scripture-centered discipline for engaging competing worldviews with clarity, courage, and grace.</p>
+        <p class="body" style="font-size:15px;margin-bottom:40px;max-width:560px">Drawing on the book of Proverbs and the classic progression of martial arts training—Kihon, Kata, and Kumite—this field manual equips everyday believers, parents, and small groups to answer cultural challenges with biblical wisdom.</p>
+        <div class="btn-row">
+          <a class="btn btn--light" href="/book">Order the Book</a>
+          <a class="btn btn--outline-light" href="#free-chapter">Download Chapter 1 Free</a>
+        </div>
+      </div>
+      <div class="art">
+        <img class="cover" src="/cover.jpg" width="900" height="1342" alt={`Cover of ${site.bookTitle}: ${site.bookSubtitle}, by ${site.name}`} />
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="container">
+      <div class="center mx narrow" style="margin-bottom:64px">
+        <div class="eyebrow">The Three-Step Martial Method</div>
+        <h2 class="h2" style="margin-bottom:22px">Faithful engagement is a skill built through disciplined repetition.</h2>
+        <p class="body">Good intentions aren’t enough when hard questions show up at the dinner table, in the classroom, or at work. Like martial arts, it is a skill built through disciplined repetition—not panic or aggression.</p>
+      </div>
+      <div class="method">
+        <div><div class="numeral">I</div><h3>Kihon</h3><div class="sub">The Fundamentals</div><p class="body" style="font-size:15px">Ground yourself in trusting the Lord (Proverbs 3:5) and the sufficiency of Scripture before stepping onto the mat.</p></div>
+        <div><div class="numeral">II</div><h3>Kata</h3><div class="sub">The Forms</div><p class="body" style="font-size:15px">Practice recognizing common cultural patterns, false assumptions, and proverbial categories in a structured, low-stress environment.</p></div>
+        <div><div class="numeral">III</div><h3>Kumite</h3><div class="sub">Live Application</div><p class="body" style="font-size:15px">Step into real-world conversations with poise, self-control, and gracious conviction—shielding truth without losing your witness.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--white">
+    <div class="container split">
+      <div class="media">
+        <div class="frame tint-wrap"><img class="tint" src="/jeremy.jpg" width="900" height="824" style="height:520px" alt={`${site.name} in his jiu-jitsu gi`} /></div>
+      </div>
+      <div class="text">
+        <div class="eyebrow">Featured Book &amp; Author</div>
+        <h2 class="h2" style="margin-bottom:22px">{site.bookTitle}: {site.bookSubtitle}</h2>
+        <p class="body">Written by {site.name}—a former pastor, high school Bible teacher, and 15-year martial arts academy owner—this practical field manual bridges timeless wisdom from Proverbs with hands-on training habits you can apply immediately.</p>
+        <ul class="factlist">
+          <li><b>13</b>Practical chapters rooted in the book of Proverbs and the sufficiency of Scripture</li>
+          <li><b>Mat Reflections</b>at the end of every chapter—ideal for personal study, family devotionals, or small groups</li>
+          <li><b>Glossary</b>of biblical, apologetic, and martial arts terms</li>
+        </ul>
+        <div class="btn-row" style="margin-top:36px">
+          <a class="btn btn--primary" href="/book">Explore the Book</a>
+          <a class="btn btn--outline" href="/about">Meet Jeremy</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {latest.length > 0 && (
+    <section class="band">
+      <div class="container">
+        <div class="section-head">
+          <div><div class="eyebrow" style="margin-bottom:16px">Articles</div><h2 class="h2">Mat Notes</h2></div>
+          <a class="textlink" href="/articles">All Articles</a>
+        </div>
+        <div class="cards">
+          {latest.map((p) => (
+            <a class="card" href={`/articles/${p.slug}`}>
+              <div class="meta">{categoryShort[p.category] ?? p.category} · {readMinutes(p.body, p.read_override)} min read</div>
+              <h3>{p.title}</h3>
+              <p>{p.excerpt}</p>
+              <span class="more">Read →</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="band band--navy" id="free-chapter" style="padding:96px 0">
+    <div class="container">
+      <Signup eyebrow="Free Sample Chapter & Discussion Guide" heading="Start training today." text="Enter your email to receive Chapter 1 of Proverbial Apologetics along with a printable Mat Reflections Study Sheet for your family or small group." source="home" />
+    </div>
+  </section>
+</Base>

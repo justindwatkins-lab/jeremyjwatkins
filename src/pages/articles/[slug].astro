@@ -1,0 +1,40 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import Signup from '../../components/Signup.astro';
+import { categoryShort } from '../../site.config';
+import { getBySlug, readMinutes, formatDate } from '../../lib/db';
+import { renderMarkdown } from '../../lib/markdown';
+import { isAdmin } from '../../lib/auth';
+
+const post = await getBySlug(Astro.params.slug!);
+const admin = await isAdmin(Astro.request);
+if (!post || (post.status !== 'published' && !admin)) {
+  return new Response('Not found', { status: 404 });
+}
+const html = renderMarkdown(post.body);
+---
+<Base title={post.title} description={post.excerpt}>
+  {post.status !== 'published' && <div style="background:#8A5A00;color:#fff;text-align:center;padding:10px;font-size:13px;letter-spacing:.08em">DRAFT PREVIEW — only you can see this. <a href={`/admin/edit?id=${post.id}`} style="text-decoration:underline">Back to editor</a></div>}
+  <article>
+    <header class="article-head">
+      <div class="container narrow">
+        <div class="meta">{categoryShort[post.category] ?? post.category} · {readMinutes(post.body, post.read_override)} min read{post.published_at ? ` · ${formatDate(post.published_at)}` : ''}</div>
+        <h1>{post.title}</h1>
+      </div>
+    </header>
+    <div class="container" style="max-width:760px;padding-bottom:88px">
+      <div class="prose" set:html={html} />
+      <div class="prompt">
+        <b>Have a cultural question or topic you would like Jeremy to address in a future post?</b>
+        Send a note through the <a href="/contact" style="color:var(--navy);border-bottom:1px solid var(--silver)">Contact page</a> or reply directly to the monthly newsletter—Jeremy reads every message personally.
+      </div>
+      <p style="margin-top:40px"><a class="textlink" href="/articles">← All Articles</a></p>
+    </div>
+  </article>
+  <section class="band band--navy" style="padding:88px 0">
+    <div class="container">
+      <Signup eyebrow="Monthly Newsletter" heading="Never miss a new article—plus get Chapter 1 free." text="Join Jeremy’s monthly email list to receive new Mat Notes in your inbox, along with a free copy of Chapter 1 and the printable Mat Reflections Study Sheet." button="Join & Send Free Chapter" source="article" />
+    </div>
+  </section>
+</Base>

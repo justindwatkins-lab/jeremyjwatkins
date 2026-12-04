@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base title="About" description="Pastor, Bible teacher, and martial arts coach Jeremy J. Watkins on why martial arts and apologetics belong together.">
+  <section class="band band--navy" style="padding:88px 0">
+    <div class="container narrow center">
+      <div class="eyebrow">About</div>
+      <h1 class="h1">About {site.name}</h1>
+      <p class="lead" style="margin-top:24px">{site.tagline}</p>
+    </div>
+  </section>
+
+  <section class="band band--white">
+    <div class="container split">
+      <div class="media"><div class="frame"><img src="/family.jpg" width="900" height="1200" style="height:560px;object-position:50% 30%" alt="Jeremy with his wife Renée and daughters Laylah and Hannah at the academy" /></div></div>
+      <div class="text">
+        <div class="eyebrow">The Story</div>
+        <p class="body" style="font-size:17px">For the past fifteen years, Jeremy J. Watkins has run Watkins Wrecking Crew Martial Arts in Arlington, Texas, spending his days mentoring families, parents, and kids on the mats across Taekwondo, Jiu-Jitsu, and Judo. Before trading the pulpit for martial arts, he served as an ordained pastor and high school Bible teacher—a combination of pulpit, classroom, and mat experience that shaped the vision behind <em>{site.bookTitle}: {site.bookSubtitle}</em>.</p>
+        <p class="body" style="font-size:17px;margin-top:20px">Jeremy lives in Texas with his wife, Renée, and their two daughters, Laylah and Hannah—his favorite training partners and toughest critics. Despite all his black belts, he still loses most debates at his own dinner table. When he is not teaching or writing, you can usually find him grilling, tending his backyard flower garden, or caring for his fig trees.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="container narrow">
+      <div class="eyebrow">Why Martial Arts and Apologetics?</div>
+      <h2 class="h2" style="margin-bottom:28px">Between isolation and unproductive arguments</h2>
+      <p class="body" style="font-size:17px">Over fifteen years of teaching on the mats and in the classroom, Jeremy has watched too many believers get stuck between two unhelpful instincts when facing cultural pressure: pulling back into isolation or jumping into unproductive arguments. {site.bookTitle} grew out of a desire to give everyday Christians the same step-by-step training progression used on the mat—building solid biblical fundamentals (Kihon), practicing discernment through structured patterns (Kata), and engaging real-world conversations with clarity, courage, and grace (Kumite).</p>
+    </div>
+  </section>
+
+  <section class="band band--white">
+    <div class="container">
+      <div class="eyebrow">Credentials &amp; Background</div>
+      <h2 class="h2" style="margin-bottom:48px">Pulpit, classroom, and mat</h2>
+      <div class="three" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div><h3>Ministry &amp; Education</h3><p>Ordained to the Gospel Ministry (Southern Baptist Convention), former senior pastor and high school Bible educator, and Summa Cum Laude graduate in Biblical Studies from Criswell College, with graduate coursework in Biblical Hebrew and Logic.</p></div>
+        <div><h3>Martial Arts &amp; Coaching</h3><p>Black belt in Taekwondo, Jiu-Jitsu, and Judo; two-time Taekwondo National Champion (and two-time fourth-place finisher at the Breaking World Championships); coach to over twenty-five Jiu-Jitsu world champions and ten Taekwondo national champions.</p></div>
+      </div>
+      <div class="center" style="margin-top:72px">
+        <p class="body mx" style="max-width:640px">Want to connect or bring {site.bookTitle} to your church, school, or small group? Reach out at <a href={`mailto:${site.contactEmail}`} style="color:var(--navy);border-bottom:1px solid var(--silver)">{site.contactEmail}</a> or visit <a href={site.academyUrl} style="color:var(--navy);border-bottom:1px solid var(--silver)">WatkinsWreckingCrew.com</a>.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:32px"><a class="btn btn--primary" href="/contact">Get in Touch</a></div>
+      </div>
+    </div>
+  </section>
+</Base>

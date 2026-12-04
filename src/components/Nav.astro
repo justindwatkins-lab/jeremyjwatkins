@@ -1,0 +1,23 @@
+---
+import { site, nav } from '../site.config';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const active = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+---
+<header class="site-header" id="top">
+  <div class="container">
+    <a class="brand" href="/">JEREMY J. WATKINS</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      {nav.map((n) => <a href={n.href} aria-current={active(n.href) ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+  </div>
+</header>
+<script>
+  const header = document.querySelector('.site-header') as HTMLElement;
+  const btn = header?.querySelector('.menu-btn') as HTMLButtonElement;
+  btn?.addEventListener('click', () => {
+    const open = header.dataset.open !== 'true';
+    header.dataset.open = String(open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
+</script>

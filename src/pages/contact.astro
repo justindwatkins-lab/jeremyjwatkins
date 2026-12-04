@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base title="Contact" description="Questions, speaking requests, group orders and media inquiries for Jeremy J. Watkins.">
+  <section class="band band--navy" style="padding:88px 0">
+    <div class="container narrow center">
+      <div class="eyebrow">Contact</div>
+      <h1 class="h1">Get in touch</h1>
+      <p class="lead" style="margin-top:24px">Have a question about {site.bookTitle}, a cultural topic you would like addressed in a future article, or an inquiry about bringing Jeremy to speak at your church, school, or small group? Send a message below—Jeremy reads every note personally.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="container">
+      <div class="eyebrow">Ways to Connect</div>
+      <div class="three" style="margin-top:8px">
+        <div><h3>Speaking &amp; Workshops</h3><p>Invite Jeremy to teach on Proverbial Apologetics, biblical discernment, and family discipleship for conferences, youth retreats, or Sunday classes.</p></div>
+        <div><h3>Church &amp; Group Orders</h3><p>Request bulk paperback pricing and study resources for your Sunday school class, Christian school, or small group.</p></div>
+        <div><h3>Reader Questions &amp; Media</h3><p>Share feedback on the book, suggest a topic for future Articles, or reach out regarding podcast and interview requests.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--white">
+    <div class="container split" style="align-items:flex-start">
+      <div class="text" style="flex:1 1 520px">
+        <form id="contact-form" method="post" action="/api/contact" novalidate>
+          <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="field"><label for="c-name">Full Name</label><input id="c-name" name="name" type="text" autocomplete="name" placeholder="Your name" required /></div>
+          <div class="field"><label for="c-email">Email Address</label><input id="c-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required /></div>
+          <div class="field"><label for="c-topic">Topic / Inquiry Type</label>
+            <select id="c-topic" name="topic">
+              <option>Reader Question</option><option>Speaking / Teaching Request</option><option>Church / Group Bulk Order</option><option>Podcast / Media Interview</option><option>Other</option>
+            </select></div>
+          <div class="field"><label for="c-org">Organization / Church &amp; City (Optional)</label><input id="c-org" name="organization" type="text" placeholder="Church, school, or group name" /></div>
+          <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" placeholder="How can Jeremy help you or your group?" required></textarea></div>
+          <button class="btn btn--primary" type="submit">Send Message</button>
+          <p class="form-msg" id="contact-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <aside style="flex:0 1 340px;min-width:260px;border-top:1px solid var(--navy);padding-top:28px">
+        <h3 style="font-size:26px;font-weight:600;margin-bottom:10px">Direct Contact</h3>
+        <p class="body" style="font-size:15px"><a href={`mailto:${site.contactEmail}`} style="color:var(--navy);border-bottom:1px solid var(--silver)">{site.contactEmail}</a></p>
+        <h3 style="font-size:26px;font-weight:600;margin:32px 0 10px">Martial Arts Academy</h3>
+        <p class="body" style="font-size:15px">Interested in training at {site.academyName} in {site.academyLocation}? Visit <a href={site.academyUrl} style="color:var(--navy);border-bottom:1px solid var(--silver)">WatkinsWreckingCrew.com</a>.</p>
+      </aside>
+    </div>
+  </section>
+</Base>
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const msg = document.getElementById('contact-msg') as HTMLElement;
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msg.className = 'form-msg'; msg.textContent = '';
+    const btn = form.querySelector('button[type=submit]') as HTMLButtonElement;
+    const f = new FormData(form);
+    if (!String(f.get('name')).trim() || !/^\S+@\S+\.\S+$/.test(String(f.get('email')).trim()) || !String(f.get('message')).trim()) {
+      msg.classList.add('err'); msg.textContent = 'Please fill in your name, a valid email, and a message.'; return;
+    }
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/contact', { method: 'POST', headers: { Accept: 'application/json' }, body: f });
+      const data = await res.json();
+      msg.classList.add(data.ok ? 'ok' : 'err'); msg.textContent = data.message;
+      if (data.ok) form.reset();
+    } catch { msg.classList.add('err'); msg.textContent = 'Something went wrong. Please try again.'; }
+    btn.disabled = false;
+  });
+</script>

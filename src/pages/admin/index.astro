@@ -1,0 +1,110 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import '../../styles/admin.css';
+import { adminConfigured, isAdmin } from '../../lib/auth';
+import { ensureSchema, db, listAll, formatDate } from '../../lib/db';
+import { categoryShort } from '../../site.config';
+import { mailConfigured } from '../../lib/mail';
+
+const configured = adminConfigured();
+const authed = await isAdmin(Astro.request);
+const tab = ['posts', 'subscribers', 'messages'].includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'posts';
+const err = Astro.url.searchParams.get('error');
+
+let posts: Awaited<ReturnType<typeof listAll>> = [];
+let subs: any[] = [];
+let msgs: any[] = [];
+if (authed) {
+  await ensureSchema();
+  if (tab === 'posts') posts = await listAll();
+  if (tab === 'subscribers') subs = (await db().prepare('SELECT email, first_name, confirmed, source, created_at FROM subscribers ORDER BY created_at DESC').all()).results;
+  if (tab === 'messages') msgs = (await db().prepare('SELECT * FROM messages ORDER BY created_at DESC LIMIT 100').all()).results;
+}
+---
+<Base title="Admin" noindex bare>
+  <div class="adm">
+  {!configured && (
+    <div class="adm-card">
+      <h1>Almost ready</h1>
+      <p class="body" style="font-size:15px">The editor needs a password before it can be used. In Cloudflare, open <b>Workers &amp; Pages → jeremyjwatkins → Settings → Variables and Secrets</b>, add a <b>Secret</b> named <code>ADMIN_PASSWORD</code>, then redeploy.</p>
+    </div>
+  )}
+  {configured && !authed && (
+    <div class="adm-card">
+      <h1>Sign in</h1>
+      {err && <div class="adm-note warn">That password wasn’t right. Please try again.</div>}
+      <form method="post" action="/api/admin/login">
+        <div class="field"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus /></div>
+        <button class="btn btn--primary" type="submit">Sign in</button>
+      </form>
+      <p class="hint" style="margin-top:20px"><a href="/" style="border-bottom:1px solid var(--silver)">← Back to the website</a></p>
+    </div>
+  )}
+  {authed && (
+    <>
+      <div class="adm-bar"><div class="in">
+        <a class="brand" href="/admin" style="border:0">JW · ADMIN</a>
+        <a href="/admin?tab=posts" class={tab === 'posts' ? 'on' : ''}>Posts</a>
+        <a href="/admin?tab=subscribers" class={tab === 'subscribers' ? 'on' : ''}>Subscribers</a>
+        <a href="/admin?tab=messages" class={tab === 'messages' ? 'on' : ''}>Messages</a>
+        <a href="/" target="_blank" rel="noopener">View site ↗</a>
+        <form method="post" action="/api/admin/logout" style="margin:0"><button class="link" type="submit">Sign out</button></form>
+      </div></div>
+      <div class="adm-wrap">
+        {tab === 'posts' && (
+          <>
+            <div class="adm-top"><div><h1>Posts</h1><p class="hint">Write, edit and publish articles. Published posts appear on the Articles page right away.</p></div><a class="btn btn--primary" href="/admin/edit">+ New post</a></div>
+            {Astro.url.searchParams.get('deleted') && <div class="adm-note">Post deleted.</div>}
+            <table class="adm-table">
+              <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Date</th><th></th></tr></thead>
+              <tbody>
+                {posts.map((p) => (
+                  <tr>
+                    <td><div class="t">{p.title}</div></td>
+                    <td>{categoryShort[p.category] ?? p.category}</td>
+                    <td><span class={`pill ${p.status === 'published' ? 'pub' : 'dr'}`}>{p.status === 'published' ? 'Published' : 'Draft'}</span></td>
+                    <td>{formatDate(p.published_at ?? p.created_at)}</td>
+                    <td><div class="acts">
+                      <a href={`/admin/edit?id=${p.id}`}>Edit</a>
+                      <a href={`/articles/${p.slug}`} target="_blank" rel="noopener">{p.status === 'published' ? 'View' : 'Preview'}</a>
+                      <form method="post" action="/api/admin/delete" data-confirm={`Delete “${p.title}”? This cannot be undone.`} style="margin:0"><input type="hidden" name="id" value={p.id} /><button class="del" type="submit">Delete</button></form>
+                    </div></td>
+                  </tr>
+                ))}
+                {posts.length === 0 && <tr><td colspan="5">No posts yet. Click “New post” to write the first one.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
+        {tab === 'subscribers' && (
+          <>
+            <div class="adm-top"><div><h1>Subscribers</h1><p class="hint">{subs.length} signup{subs.length === 1 ? '' : 's'} · {subs.filter((s) => s.confirmed).length} confirmed</p></div><a class="btn btn--outline" href="/api/admin/subscribers.csv">Download CSV</a></div>
+            {!mailConfigured() && <div class="adm-note warn">Email sending isn’t switched on yet (no Resend key). Signups are saved here, but confirmation emails aren’t being sent.</div>}
+            <table class="adm-table">
+              <thead><tr><th>Email</th><th>First name</th><th>Status</th><th>From</th><th>Signed up</th></tr></thead>
+              <tbody>
+                {subs.map((s) => <tr><td>{s.email}</td><td>{s.first_name}</td><td><span class={`pill ${s.confirmed ? 'pub' : 'dr'}`}>{s.confirmed ? 'Confirmed' : 'Pending'}</span></td><td>{s.source}</td><td>{formatDate(s.created_at)}</td></tr>)}
+                {subs.length === 0 && <tr><td colspan="5">No signups yet.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
+        {tab === 'messages' && (
+          <>
+            <div class="adm-top"><div><h1>Messages</h1><p class="hint">Everything sent through the Contact form (also emailed to you once email is set up).</p></div></div>
+            {msgs.map((m) => (
+              <div class="msg"><div class="h"><b style="color:var(--navy)">{m.name}</b><a href={`mailto:${m.email}`}>{m.email}</a><span>{m.topic}</span>{m.organization && <span>{m.organization}</span>}<span>{formatDate(m.created_at)}</span></div><div style="white-space:pre-wrap;font-size:15px;line-height:1.7">{m.message}</div></div>
+            ))}
+            {msgs.length === 0 && <div class="adm-note">No messages yet.</div>}
+          </>
+        )}
+      </div>
+    </>
+  )}
+  </div>
+</Base>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
+    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm || 'Are you sure?')) e.preventDefault(); }));
+</script>

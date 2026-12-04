@@ -1,0 +1,54 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import Signup from '../../components/Signup.astro';
+import { categories, categoryShort } from '../../site.config';
+import { listPublished, readMinutes, formatDate } from '../../lib/db';
+const cat = Astro.url.searchParams.get('cat') ?? '';
+const valid = categories.some((c) => c.slug === cat) ? cat : '';
+const posts = await listPublished(valid || undefined);
+---
+<Base title="Articles" description="Mat Notes: practical essays on biblical wisdom, martial arts discipline, discerning cultural ideas, and training families to stand firm with grace.">
+  <section class="band band--navy" style="padding:88px 0 80px">
+    <div class="container narrow center">
+      <div class="eyebrow">Articles</div>
+      <h1 class="h1">Mat Notes, Martial Arts &amp; Cultural Reflections</h1>
+      <p class="lead" style="margin-top:24px">Practical essays on biblical wisdom, martial arts discipline, discerning cultural ideas, and training families to stand firm with grace. Published monthly to equip believers, parents, martial artists, and small-group leaders.</p>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:56px">
+    <div class="container">
+      <nav class="filters" aria-label="Filter articles" style="margin-top:0;justify-content:center">
+        <a href="/articles" class={valid === '' ? 'on' : ''}>All Articles</a>
+        {categories.map((c) => <a href={`/articles?cat=${c.slug}`} class={valid === c.slug ? 'on' : ''}>{c.label}</a>)}
+      </nav>
+      <div class="cards" style="margin-top:48px">
+        {posts.map((p) => (
+          <a class="card" href={`/articles/${p.slug}`}>
+            <div class="meta">{categoryShort[p.category] ?? p.category} · {readMinutes(p.body, p.read_override)} min read</div>
+            <h3>{p.title}</h3>
+            <p>{p.excerpt}</p>
+            <span class="more">Read →</span>
+          </a>
+        ))}
+      </div>
+      {posts.length === 0 && <p class="body center" style="margin-top:48px">No articles in this category yet—check back soon.</p>}
+    </div>
+  </section>
+
+  <section class="band band--white" style="padding:72px 0">
+    <div class="container narrow">
+      <div class="prompt" style="margin:0">
+        <b>Have a cultural question or topic you would like Jeremy to address in a future post?</b>
+        Send a note through the <a href="/contact" style="color:var(--navy);border-bottom:1px solid var(--silver)">Contact page</a> or reply directly to the monthly newsletter—Jeremy reads every message personally.
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--navy" style="padding:96px 0">
+    <div class="container">
+      <Signup eyebrow="Monthly Newsletter" heading="Never miss a new article—plus get Chapter 1 free." text="Join Jeremy’s monthly email list to receive new Mat Notes in your inbox, along with a free copy of Chapter 1 of Proverbial Apologetics and the printable Mat Reflections Study Sheet." button="Join & Send Free Chapter" source="articles" />
+    </div>
+  </section>
+</Base>

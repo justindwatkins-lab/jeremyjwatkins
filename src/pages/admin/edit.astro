@@ -1,0 +1,126 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import '../../styles/admin.css';
+import { isAdmin } from '../../lib/auth';
+import { getById } from '../../lib/db';
+import { categories, categoryShort } from '../../site.config';
+
+if (!(await isAdmin(Astro.request))) return Astro.redirect('/admin');
+const id = Number(Astro.url.searchParams.get('id') || 0);
+const post = id ? await getById(id) : null;
+if (id && !post) return Astro.redirect('/admin');
+const saved = Astro.url.searchParams.get('saved');
+const today = new Date().toISOString().slice(0, 10);
+const pubDate = post?.published_at ? post.published_at.slice(0, 10) : today;
+const isPublished = post?.status === 'published';
+---
+<Base title={post ? 'Edit post' : 'New post'} noindex bare>
+  <div class="adm">
+    <div class="adm-bar"><div class="in">
+      <a class="brand" href="/admin" style="border:0">JW · ADMIN</a>
+      <a href="/admin">← All posts</a>
+      {post && <a href={`/articles/${post.slug}`} target="_blank" rel="noopener">{isPublished ? 'View live ↗' : 'Preview draft ↗'}</a>}
+    </div></div>
+    <form class="adm-wrap" method="post" action="/api/admin/save" id="post-form">
+      {post && <input type="hidden" name="id" value={post.id} />}
+      <div class="adm-top"><h1>{post ? 'Edit post' : 'New post'}</h1></div>
+      {saved && <div class="adm-note">Saved{isPublished ? ' — this post is live on the site.' : ' as a draft. It is not visible to visitors yet.'}</div>}
+      {Astro.url.searchParams.get('error') && <div class="adm-note warn">{Astro.url.searchParams.get('error')}</div>}
+      <div class="editor-grid">
+        <div>
+          <div class="field"><label for="title">Title</label><input class="title-input" id="title" name="title" type="text" required maxlength="160" value={post?.title ?? ''} placeholder="Post title" /></div>
+          <div class="field"><label for="excerpt">Short summary <span style="text-transform:none;letter-spacing:0">(shown on the Articles page and in search results)</span></label><textarea id="excerpt" name="excerpt" maxlength="320" style="min-height:84px" placeholder="One or two sentences that make someone want to read it.">{post?.excerpt ?? ''}</textarea></div>
+          <div class="field" style="margin-bottom:0"><label for="body">Article</label></div>
+          <div class="toolbar" role="toolbar" aria-label="Formatting">
+            <button type="button" data-md="bold" title="Bold"><b>B</b></button>
+            <button type="button" data-md="italic" title="Italic"><i>I</i></button>
+            <button type="button" data-md="h2" title="Heading">H</button>
+            <button type="button" data-md="h3" title="Subheading">h</button>
+            <button type="button" data-md="quote" title="Quote">“ ”</button>
+            <button type="button" data-md="list" title="Bulleted list">• List</button>
+            <button type="button" data-md="link" title="Link">Link</button>
+            <div class="tabs"><button type="button" class="on" data-tab="write">Write</button><button type="button" data-tab="preview">Preview</button></div>
+          </div>
+          <textarea id="body" name="body" required>{post?.body ?? ''}</textarea>
+          <div id="preview" class="prose" hidden></div>
+          <div class="count" id="count"></div>
+          <details class="help" style="margin-top:18px"><summary>Formatting help</summary>
+<pre>{`Leave a blank line between paragraphs.
+**bold text**   *italic text*
+## A heading
+### A smaller heading
+> A quote or Scripture passage
+- A bulleted list item
+[link text](https://example.com)`}</pre></details>
+        </div>
+        <aside class="actions-col">
+          <div class="panel">
+            <h2>Publish</h2>
+            <div class="field"><label for="category">Category</label>
+              <select id="category" name="category">{categories.map((c) => <option value={c.slug} selected={post?.category === c.slug}>{categoryShort[c.slug]}</option>)}</select></div>
+            <div class="field"><label for="date">Publish date</label><input id="date" name="published_date" type="date" value={pubDate} /></div>
+            <p class="hint" style="margin:0 0 16px">Status: <b>{post ? (isPublished ? 'Published' : 'Draft') : 'New'}</b></p>
+            <div class="actions-col">
+              <button class="btn btn--primary" type="submit" name="intent" value="publish">{isPublished ? 'Save & keep published' : 'Publish'}</button>
+              <button class="btn btn--outline" type="submit" name="intent" value="draft">{isPublished ? 'Unpublish (save as draft)' : 'Save draft'}</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </div>
+</Base>
+<script>
+  const ta = document.getElementById('body') as HTMLTextAreaElement;
+  const preview = document.getElementById('preview') as HTMLElement;
+  const count = document.getElementById('count') as HTMLElement;
+  const form = document.getElementById('post-form') as HTMLFormElement;
+  let dirty = false;
+
+  function updateCount() {
+    const words = ta.value.trim().split(/\s+/).filter(Boolean).length;
+    count.textContent = `${words} words · about ${Math.max(1, Math.round(words / 200))} min read`;
+  }
+  ta.addEventListener('input', () => { dirty = true; updateCount(); });
+  form.addEventListener('input', () => { dirty = true; });
+  form.addEventListener('submit', () => { dirty = false; });
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); } });
+  updateCount();
+
+  function wrap(before: string, after = before, placeholder = 'text') {
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    const sel = ta.value.slice(s, e) || placeholder;
+    ta.setRangeText(before + sel + after, s, e, 'select');
+    ta.focus(); dirty = true; updateCount();
+  }
+  function linePrefix(prefix: string) {
+    const s = ta.selectionStart;
+    const start = ta.value.lastIndexOf('\n', s - 1) + 1;
+    ta.setRangeText(prefix, start, start, 'end');
+    ta.focus(); dirty = true; updateCount();
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-md]').forEach((b) => b.addEventListener('click', () => {
+    switch (b.dataset.md) {
+      case 'bold': wrap('**'); break;
+      case 'italic': wrap('*'); break;
+      case 'h2': linePrefix('## '); break;
+      case 'h3': linePrefix('### '); break;
+      case 'quote': linePrefix('> '); break;
+      case 'list': linePrefix('- '); break;
+      case 'link': { const url = prompt('Link address (https://…)'); if (url) wrap('[', `](${url})`, 'link text'); break; }
+    }
+  }));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', async () => {
+    document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+    const showPreview = b.dataset.tab === 'preview';
+    ta.hidden = showPreview; preview.hidden = !showPreview;
+    document.querySelector<HTMLElement>('.toolbar')!.querySelectorAll('[data-md]').forEach((x) => ((x as HTMLButtonElement).disabled = showPreview));
+    if (showPreview) {
+      preview.textContent = 'Loading preview…';
+      const res = await fetch('/api/admin/preview', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: ta.value });
+      preview.innerHTML = res.ok ? (await res.text()) || '<p><em>Nothing to preview yet.</em></p>' : '<p>Preview unavailable. Please sign in again.</p>';
+    }
+  }));
+</script>

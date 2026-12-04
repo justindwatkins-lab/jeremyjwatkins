@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+const type = Astro.url.searchParams.get('type');
+const copy: Record<string, [string, string]> = {
+  confirmed: ['You’re in.', 'Your email is confirmed. Chapter 1 and the Mat Reflections Study Sheet are on their way to your inbox.'],
+  subscribe: ['Almost there.', 'Please check your email and click the confirmation link to finish signing up.'],
+  contact: ['Message sent.', 'Thank you—Jeremy reads every note personally.'],
+  invalid: ['That link didn’t work.', 'The confirmation link is invalid or has already been used. Please sign up again from the home page.'],
+};
+const [h, p] = copy[type ?? ''] ?? ['Thank you.', 'We appreciate you stopping by.'];
+export const prerender = false;
+---
+<Base title="Thank you" noindex>
+  <section class="band band--navy" style="min-height:60vh;display:flex;align-items:center">
+    <div class="container narrow center">
+      <h1 class="h1">{h}</h1>
+      <p class="lead" style="margin:24px 0 36px">{p}</p>
+      <a class="btn btn--light" href="/">Back to Home</a>
+    </div>
+  </section>
+</Base>

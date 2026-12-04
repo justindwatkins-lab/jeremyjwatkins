@@ -1,0 +1,4 @@
+# Rename this file to .dev.vars for local testing. Never commit .dev.vars.
+ADMIN_PASSWORD=change-me
+SESSION_SECRET=any-long-random-string
+# RESEND_API_KEY=re_xxxxxxxx

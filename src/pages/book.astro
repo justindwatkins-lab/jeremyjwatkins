@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import Signup from '../components/Signup.astro';
+import { site } from '../site.config';
+---
+<Base title="The Book" description={`${site.bookTitle}: ${site.bookSubtitle}. Available in paperback and eBook.`}>
+  <section class="band band--navy" style="padding:96px 0 104px">
+    <div class="container hero">
+      <div class="text">
+        <div class="eyebrow" style="margin-bottom:28px">The Book</div>
+        <h1 class="h1">{site.bookTitle}: {site.bookSubtitle}</h1>
+        <p class="eyebrow" style="margin:24px 0 0;color:var(--silver)">By {site.name} • Available in Paperback &amp; eBook</p>
+        <p class="lead" style="margin:28px 0 36px;max-width:580px;font-size:17px">When believers face hard questions in a skeptical culture, they often fall into one of two traps: retreating into isolation (sheltering) or reacting in anger (fighting without discipline). Drawing from the book of Proverbs and fifteen years of teaching on the martial arts mat, {site.bookTitle} offers a clear, repeatable training system so everyday Christians can defend truth with humility, discernment, and courage.</p>
+        <div class="btn-row">
+          <a class="btn btn--light" href={site.paperbackUrl}>Order Paperback</a>
+          <a class="btn btn--outline-light" href={site.ebookUrl}>Order eBook</a>
+          <a class="btn btn--outline-light" href="#free-chapter">Get Chapter 1 Free</a>
+        </div>
+      </div>
+      <div class="art"><img class="cover" src="/cover.jpg" width="900" height="1342" alt={`Cover of ${site.bookTitle}`} /></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="container">
+      <div class="eyebrow">Inside the Book</div>
+      <h2 class="h2" style="margin-bottom:48px">A three-part training progression</h2>
+      <div class="stages">
+        <div class="stage"><div><h3>Part I: Kihon</h3><div class="sub">The Fundamentals</div></div><p class="body">Why sheltering fails, how the fear of the Lord and trusting in Him (Proverbs 1:7 &amp; 3:5) anchor biblical discernment, and why Scripture is sufficient for every cultural challenge.</p></div>
+        <div class="stage"><div><h3>Part II: Kata</h3><div class="sub">The Forms</div></div><p class="body">How to recognize recurring cultural patterns, false assumptions, and proverbial categories of wisdom versus folly through structured, repeatable mental habits.</p></div>
+        <div class="stage"><div><h3>Part III: Kumite</h3><div class="sub">Live Application</div></div><p class="body">How to step into real-world conversations with poise and self-control—answering questions at home, work, and school without losing your witness.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--white">
+    <div class="container">
+      <div class="eyebrow">Who This Book Is For</div>
+      <h2 class="h2" style="margin-bottom:48px">Built for homes, classrooms, and small groups</h2>
+      <div class="three">
+        <div><h3>Everyday Believers &amp; Parents</h3><p>Practical wisdom written in plain, accessible language for moms, dads, and students navigating today’s cultural questions.</p></div>
+        <div><h3>Churches, Sunday Schools &amp; Small Groups</h3><p>All 13 chapters conclude with “Mat Reflections”—guided review questions and action steps designed for weekly group discussion.</p></div>
+        <div><h3>Built-In Reference Tools</h3><p>Includes a complete Glossary of biblical, apologetic, and martial arts terms so readers of every background can follow with confidence.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--navy" id="free-chapter" style="padding:96px 0">
+    <div class="container">
+      <Signup eyebrow="Group Orders & Free Sample Chapter" heading="Equipping a church class, youth group, or small group?" text={`For bulk study copies or to invite Jeremy to speak, reach out at ${site.contactEmail}—or enter your email to download Chapter 1 and the printable Mat Reflections Study Sheet free.`} source="book" />
+    </div>
+  </section>
+</Base>

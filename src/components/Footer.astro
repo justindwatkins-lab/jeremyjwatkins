@@ -1,0 +1,20 @@
+---
+import { site, nav } from '../site.config';
+---
+<footer class="site-footer band--deep">
+  <div class="container">
+    <div style="max-width:380px">
+      <a class="brand" href="/">JEREMY J. WATKINS</a>
+      <p>{site.tagline}</p>
+    </div>
+    <nav class="footnav" aria-label="Footer">
+      {nav.filter((n) => n.href !== '/').map((n) => <a href={n.href}>{n.label}</a>)}
+    </nav>
+    <address>
+      <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a><br />
+      <a href={site.academyUrl}>{site.academyName}</a><br />
+      {site.academyLocation}
+    </address>
+  </div>
+  <div class="container copy">© {site.year} {site.name}. All rights reserved.</div>
+</footer>

@@ -1,0 +1,46 @@
+.adm{background:#F4F1EA;min-height:100vh}
+.adm-bar{background:var(--navy);color:#fff}
+.adm-bar .in{max-width:1100px;margin:0 auto;padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.adm-bar .brand{font-size:20px;margin-right:auto}
+.adm-bar a,.adm-bar button.link{color:var(--silver);font:500 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;background:none;border:0;cursor:pointer;padding:6px 0;border-bottom:1px solid transparent}
+.adm-bar a:hover,.adm-bar button.link:hover,.adm-bar a.on{color:#fff;border-bottom-color:var(--silver)}
+.adm-wrap{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+.adm-wrap h1{font-size:40px;margin-bottom:8px}
+.adm-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:28px}
+.adm-note{background:#fff;border:1px solid var(--hair);border-left:3px solid var(--navy);padding:14px 18px;margin-bottom:24px;font-size:14px;color:var(--muted)}
+.adm-note.warn{border-left-color:#9B2C2C}
+table.adm-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--hair);font-size:14px}
+.adm-table th{text-align:left;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--label);padding:14px 16px;border-bottom:1px solid var(--hair);background:#FBFAF6}
+.adm-table td{padding:14px 16px;border-bottom:1px solid var(--hair);vertical-align:top}
+.adm-table tr:last-child td{border-bottom:0}
+.adm-table .t{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--navy);line-height:1.2}
+.pill{display:inline-block;padding:3px 10px;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--hair)}
+.pill.pub{background:#E7F1EA;border-color:#B7D4C0;color:#2F6B45}
+.pill.dr{background:#FFF3DC;border-color:#EBD29B;color:#7A5200}
+.acts{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.acts a,.acts button{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--navy);background:none;border:0;border-bottom:1px solid var(--navy);cursor:pointer;padding:2px 0}
+.acts button.del{color:#9B2C2C;border-bottom-color:#9B2C2C}
+.adm-card{background:#fff;border:1px solid var(--hair);padding:28px;max-width:440px;margin:80px auto}
+.adm-card h1{font-size:34px;margin-bottom:18px}
+.editor-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}
+.panel{background:#fff;border:1px solid var(--hair);padding:22px}
+.panel .field{margin-bottom:18px}
+.panel h2{font-family:var(--sans);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:var(--label);margin-bottom:16px}
+.title-input{font:600 34px/1.15 var(--serif)!important;color:var(--navy)!important;padding:14px 16px!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#FBFAF6;border:1px solid var(--hair);border-bottom:0}
+.toolbar button,.tabs button{font:600 12px var(--sans);background:#fff;border:1px solid var(--hair);padding:8px 12px;cursor:pointer;color:var(--navy);min-width:40px}
+.toolbar button:hover,.tabs button:hover{border-color:var(--navy)}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#body{width:100%;min-height:460px;border:1px solid var(--hair);padding:20px;font:400 16px/1.75 var(--sans);resize:vertical;border-radius:0}
+#body:focus{outline:2px solid var(--navy)}
+#preview{border:1px solid var(--hair);background:#fff;padding:28px 32px;min-height:460px}
+.hint{font-size:12.5px;color:var(--label);line-height:1.6;margin-top:8px}
+.count{font-size:12px;color:var(--label);margin-top:8px}
+.actions-col{display:flex;flex-direction:column;gap:10px}
+.actions-col .btn{width:100%;padding:15px 20px}
+.help summary{cursor:pointer;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--navy)}
+.help pre{background:#FBFAF6;border:1px solid var(--hair);padding:12px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;margin:10px 0 0}
+.msg{background:#fff;border:1px solid var(--hair);padding:20px 24px;margin-bottom:16px}
+.msg .h{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:var(--label);margin-bottom:10px}
+@media (max-width:900px){.editor-grid{grid-template-columns:1fr}.adm-table{display:block;overflow-x:auto}}

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // IMPORTANT: this name must match the project name in Cloudflare (Workers & Pages).
+  "name": "jeremyjwatkins",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Database for blog posts, newsletter subscribers and contact messages.
+  // No database_id on purpose: Cloudflare creates this database for you on the first deploy.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "jeremyjwatkins-db" }
+  ],
+
+  // Non-secret settings. Secrets (ADMIN_PASSWORD, RESEND_API_KEY, SESSION_SECRET)
+  // are added in the Cloudflare dashboard, never in this file.
+  "vars": {
+    "SITE_URL": "https://jeremyjwatkins.watkinswreckingcrew.workers.dev"
+  }
+}
