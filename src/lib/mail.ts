@@ -58,7 +58,26 @@ export async function addResendContact(email: string, firstName: string): Promis
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, first_name: firstName || undefined, unsubscribed: false, ...(segment ? { segments: [{ id: segment }] } : {}) }),
   });
-  if (!res.ok) console.error('[mail] Resend contact error', res.status, await res.text());
+  if (res.ok) return true;
+  console.error('[mail] Resend contact error', res.status, await res.text());
+  // Already exists (for example, they unsubscribed earlier and are now signing up again): switch them back on.
+  const fix = await fetch(`https://api.resend.com/contacts/${encodeURIComponent(email)}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ unsubscribed: false }),
+  });
+  return fix.ok;
+}
+
+/** Marks a contact unsubscribed in Resend so they stop receiving newsletters. */
+export async function unsubscribeResendContact(email: string): Promise<boolean> {
+  const key = (env as any).RESEND_API_KEY as string | undefined;
+  if (!key) return false;
+  const res = await fetch(`https://api.resend.com/contacts/${encodeURIComponent(email)}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ unsubscribed: true }),
+  });
   return res.ok;
 }
 

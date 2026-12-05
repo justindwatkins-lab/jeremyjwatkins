@@ -44,3 +44,10 @@ npm run build && npx wrangler dev
 - Before sending: set `mailingAddress` in `src/site.config.ts` (required in marketing email), verify the domain in Resend, and add the `RESEND_API_KEY` secret.
 - Free Resend plan: 100 transactional emails/day (each new signup uses 2); broadcasts have no daily cap up to 1,000 contacts.
 - Signup sources: `home-newsletter` (newsletter only) vs. the free-chapter forms (send the two PDFs from `public/downloads/` after confirmation).
+
+## Unsubscribing
+
+Every newsletter ends with an Unsubscribe link (Resend handles the page and stops further sends). To also remove the person from the Subscribers list in Admin, add a Resend webhook:
+1. Resend → **Webhooks → Add Webhook**, URL `https://jeremyjwatkins.com/api/resend-webhook`, event **contact.updated**.
+2. Copy its signing secret (starts with `whsec_`) and add it in Cloudflare as a Secret named `RESEND_WEBHOOK_SECRET`, then redeploy.
+Admin → Subscribers also has a **Remove** button per person.

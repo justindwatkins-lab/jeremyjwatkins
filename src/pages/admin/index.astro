@@ -84,12 +84,13 @@ if (authed) {
         {tab === 'subscribers' && (
           <>
             <div class="adm-top"><div><h1>Subscribers</h1><p class="hint">{subs.length} signup{subs.length === 1 ? '' : 's'} · {subs.filter((s) => s.confirmed).length} confirmed</p></div><a class="btn btn--outline" href="/api/admin/subscribers.csv">Download CSV</a></div>
+            {Astro.url.searchParams.get('removed') && <div class="adm-note">Subscriber removed.</div>}
             {!mailConfigured() && <div class="adm-note warn">Email sending isn’t switched on yet (no Resend key). Signups are saved here, but confirmation emails aren’t being sent.</div>}
             <table class="adm-table">
-              <thead><tr><th>Email</th><th>First name</th><th>Status</th><th>From</th><th>Signed up</th></tr></thead>
+              <thead><tr><th>Email</th><th>First name</th><th>Status</th><th>From</th><th>Signed up</th><th></th></tr></thead>
               <tbody>
-                {subs.map((s) => <tr><td>{s.email}</td><td>{s.first_name}</td><td><span class={`pill ${s.confirmed ? 'pub' : 'dr'}`}>{s.confirmed ? 'Confirmed' : 'Pending'}</span></td><td>{s.source}</td><td>{formatDate(s.created_at)}</td></tr>)}
-                {subs.length === 0 && <tr><td colspan="5">No signups yet.</td></tr>}
+                {subs.map((s) => <tr><td>{s.email}</td><td>{s.first_name}</td><td><span class={`pill ${s.confirmed ? 'pub' : 'dr'}`}>{s.confirmed ? 'Confirmed' : 'Pending'}</span></td><td>{s.source}</td><td>{formatDate(s.created_at)}</td><td><div class="acts"><form method="post" action="/api/admin/subscriber-delete" data-confirm={`Remove ${s.email}? They will stop receiving newsletters.`} style="margin:0"><input type="hidden" name="email" value={s.email} /><button class="del" type="submit">Remove</button></form></div></td></tr>)}
+                {subs.length === 0 && <tr><td colspan="6">No signups yet.</td></tr>}
               </tbody>
             </table>
           </>
