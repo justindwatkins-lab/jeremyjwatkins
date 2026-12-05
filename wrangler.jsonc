@@ -16,6 +16,6 @@
   // Non-secret settings. Secrets (ADMIN_PASSWORD, RESEND_API_KEY, SESSION_SECRET)
   // are added in the Cloudflare dashboard, never in this file.
   "vars": {
-    "SITE_URL": "https://jeremyjwatkins.watkinswreckingcrew.workers.dev"
+    "SITE_URL": "https://jeremyjwatkins.com"
   }
 }
