@@ -21,6 +21,9 @@ export const site = {
   chapterOnePdf: '/downloads/chapter-1.pdf',
   studySheetPdf: '/downloads/mat-reflections-study-sheet.pdf',
 
+  // Required by law in every marketing email (shown at the bottom of newsletters). TODO: real mailing address
+  mailingAddress: '[Mailing address to be added]',
+
   academyName: 'Watkins Wrecking Crew Martial Arts',
   academyUrl: 'https://WatkinsWreckingCrew.com',
   academyLocation: 'Arlington, Texas',

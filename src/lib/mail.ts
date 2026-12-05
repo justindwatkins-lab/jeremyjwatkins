@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { site } from '../site.config';
+import { getMeta, setMeta } from './db';
 
 export function mailConfigured(): boolean {
   return Boolean((env as any).RESEND_API_KEY);
@@ -30,17 +31,61 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
   return res.ok;
 }
 
-/** Adds a confirmed subscriber to the Resend contact list (used for newsletters). */
+/** Finds (or creates once) the Resend "Newsletter" segment that newsletters are sent to. */
+export async function getSegmentId(): Promise<string | null> {
+  const key = (env as any).RESEND_API_KEY as string | undefined;
+  if (!key) return null;
+  const saved = await getMeta('resend_segment_id');
+  if (saved) return saved;
+  const res = await fetch('https://api.resend.com/segments', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Newsletter' }),
+  });
+  if (!res.ok) { console.error('[mail] Resend segment error', res.status, await res.text()); return null; }
+  const id = ((await res.json()) as any).id as string;
+  await setMeta('resend_segment_id', id);
+  return id;
+}
+
+/** Adds a confirmed subscriber to the Resend Newsletter segment. */
 export async function addResendContact(email: string, firstName: string): Promise<boolean> {
   const key = (env as any).RESEND_API_KEY as string | undefined;
   if (!key) return false;
+  const segment = await getSegmentId();
   const res = await fetch('https://api.resend.com/contacts', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, first_name: firstName || undefined, unsubscribed: false }),
+    body: JSON.stringify({ email, first_name: firstName || undefined, unsubscribed: false, ...(segment ? { segments: [{ id: segment }] } : {}) }),
   });
   if (!res.ok) console.error('[mail] Resend contact error', res.status, await res.text());
   return res.ok;
+}
+
+/** Sends the welcome email. withChapter adds the two free PDFs. */
+export async function sendWelcome(opts: { to: string; firstName: string; withChapter: boolean; base: string }): Promise<boolean> {
+  const { to, firstName, withChapter, base } = opts;
+  const hello = `Welcome${firstName ? ', ' + escapeHtml(firstName) : ''}.`;
+  const body = withChapter
+    ? `<p>${hello}</p><p>Here are your free resources:</p><p><a href="${base}${site.chapterOnePdf}" style="color:#0F2847">Download Chapter 1 of ${escapeHtml(site.bookTitle)}</a><br><a href="${base}${site.studySheetPdf}" style="color:#0F2847">Download the Mat Reflections Study Sheet</a></p><p>You’ll also receive new Mat Notes articles by email. Reply any time—Jeremy reads every message.</p>`
+    : `<p>${hello}</p><p>You’re on the list. New Mat Notes will arrive in your inbox, and you can reply to any email—Jeremy reads every message.</p><p>While you’re here, you can also grab a free sample: <a href="${base}${site.chapterOnePdf}" style="color:#0F2847">Chapter 1 of ${escapeHtml(site.bookTitle)}</a>.</p>`;
+  return sendEmail({ to, subject: withChapter ? `Your free chapter — ${site.bookTitle}` : `You’re subscribed — ${site.name}`, html: emailShell(body), replyTo: site.replyTo });
+}
+
+/** Creates a Resend broadcast and sends it to the whole Newsletter segment. */
+export async function sendBroadcast(opts: { name: string; subject: string; html: string }): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const key = (env as any).RESEND_API_KEY as string | undefined;
+  if (!key) return { ok: false, error: 'Email sending is not set up yet (no Resend key).' };
+  const segment = await getSegmentId();
+  if (!segment) return { ok: false, error: 'Could not find or create the Newsletter list in Resend.' };
+  const res = await fetch('https://api.resend.com/broadcasts', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ segment_id: segment, from: site.newsletterFrom, reply_to: [site.replyTo], subject: opts.subject, name: opts.name, html: opts.html, send: true }),
+  });
+  const data: any = await res.json().catch(() => ({}));
+  if (!res.ok) { console.error('[mail] Resend broadcast error', res.status, JSON.stringify(data)); return { ok: false, error: data?.message || `Resend returned an error (${res.status}).` }; }
+  return { ok: true, id: data.id };
 }
 
 export function emailShell(inner: string): string {

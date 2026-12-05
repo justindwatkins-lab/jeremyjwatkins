@@ -3,22 +3,25 @@ export const prerender = false;
 import Base from '../../layouts/Base.astro';
 import '../../styles/admin.css';
 import { adminConfigured, isAdmin } from '../../lib/auth';
-import { ensureSchema, db, listAll, formatDate } from '../../lib/db';
+import { ensureSchema, db, listAll, listNewsletters, formatDate } from '../../lib/db';
 import { categoryShort } from '../../site.config';
 import { mailConfigured } from '../../lib/mail';
 
 const configured = adminConfigured();
 const authed = await isAdmin(Astro.request);
-const tab = ['posts', 'subscribers', 'messages'].includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'posts';
+const tab = ['posts', 'subscribers', 'newsletters', 'messages'].includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'posts';
 const err = Astro.url.searchParams.get('error');
 
 let posts: Awaited<ReturnType<typeof listAll>> = [];
 let subs: any[] = [];
 let msgs: any[] = [];
+let nls: Awaited<ReturnType<typeof listNewsletters>> = [];
+let confirmedCount = 0;
 if (authed) {
   await ensureSchema();
   if (tab === 'posts') posts = await listAll();
   if (tab === 'subscribers') subs = (await db().prepare('SELECT email, first_name, confirmed, source, created_at FROM subscribers ORDER BY created_at DESC').all()).results;
+  if (tab === 'newsletters') { nls = await listNewsletters(); confirmedCount = Number((await db().prepare('SELECT COUNT(*) AS n FROM subscribers WHERE confirmed=1').first<{ n: number }>())?.n ?? 0); }
   if (tab === 'messages') msgs = (await db().prepare('SELECT * FROM messages ORDER BY created_at DESC LIMIT 100').all()).results;
 }
 ---
@@ -47,6 +50,7 @@ if (authed) {
         <a class="brand" href="/admin" style="border:0">JW · ADMIN</a>
         <a href="/admin?tab=posts" class={tab === 'posts' ? 'on' : ''}>Posts</a>
         <a href="/admin?tab=subscribers" class={tab === 'subscribers' ? 'on' : ''}>Subscribers</a>
+        <a href="/admin?tab=newsletters" class={tab === 'newsletters' ? 'on' : ''}>Newsletters</a>
         <a href="/admin?tab=messages" class={tab === 'messages' ? 'on' : ''}>Messages</a>
         <a href="/" target="_blank" rel="noopener">View site ↗</a>
         <form method="post" action="/api/admin/logout" style="margin:0"><button class="link" type="submit">Sign out</button></form>
@@ -86,6 +90,29 @@ if (authed) {
               <tbody>
                 {subs.map((s) => <tr><td>{s.email}</td><td>{s.first_name}</td><td><span class={`pill ${s.confirmed ? 'pub' : 'dr'}`}>{s.confirmed ? 'Confirmed' : 'Pending'}</span></td><td>{s.source}</td><td>{formatDate(s.created_at)}</td></tr>)}
                 {subs.length === 0 && <tr><td colspan="5">No signups yet.</td></tr>}
+              </tbody>
+            </table>
+          </>
+        )}
+        {tab === 'newsletters' && (
+          <>
+            <div class="adm-top"><div><h1>Newsletters</h1><p class="hint">Write an email with pictures, send yourself a test, then send it to all {confirmedCount} confirmed subscriber{confirmedCount === 1 ? '' : 's'}.</p></div><a class="btn btn--primary" href="/admin/newsletter">+ New newsletter</a></div>
+            {Astro.url.searchParams.get('deleted') && <div class="adm-note">Newsletter deleted.</div>}
+            <table class="adm-table">
+              <thead><tr><th>Subject</th><th>Status</th><th>Date</th><th></th></tr></thead>
+              <tbody>
+                {nls.map((n) => (
+                  <tr>
+                    <td><div class="t">{n.subject}</div></td>
+                    <td><span class={`pill ${n.status === 'sent' ? 'pub' : 'dr'}`}>{n.status === 'sent' ? 'Sent' : n.status === 'sending' ? 'Sending' : 'Draft'}</span></td>
+                    <td>{formatDate(n.sent_at ?? n.created_at)}</td>
+                    <td><div class="acts">
+                      <a href={`/admin/newsletter?id=${n.id}`}>{n.status === 'draft' ? 'Edit' : 'View'}</a>
+                      {n.status !== 'sending' && <form method="post" action="/api/admin/newsletter-delete" data-confirm={`Delete “${n.subject}”? This cannot be undone.`} style="margin:0"><input type="hidden" name="id" value={n.id} /><button class="del" type="submit">Delete</button></form>}
+                    </div></td>
+                  </tr>
+                ))}
+                {nls.length === 0 && <tr><td colspan="4">No newsletters yet. Click “New newsletter” to write the first one.</td></tr>}
               </tbody>
             </table>
           </>

@@ -33,7 +33,13 @@ async function setup() {
     d.prepare(`CREATE TABLE IF NOT EXISTS subscribers (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, first_name TEXT NOT NULL DEFAULT '', token TEXT NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, confirmed_at TEXT)`),
     d.prepare(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, topic TEXT NOT NULL, organization TEXT NOT NULL DEFAULT '', message TEXT NOT NULL, created_at TEXT NOT NULL)`),
     d.prepare(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`),
+    d.prepare(`CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL)`),
+    d.prepare(`CREATE TABLE IF NOT EXISTS newsletters (id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, preview_text TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', sent_at TEXT, broadcast_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`),
   ]);
+
+  // Columns added after the first release (safe to run every time).
+  const cols = (await d.prepare(`PRAGMA table_info(subscribers)`).all<{ name: string }>()).results.map((c) => c.name);
+  if (!cols.includes('last_email_at')) await d.prepare(`ALTER TABLE subscribers ADD COLUMN last_email_at TEXT`).run();
 
   const seeded = await d.prepare(`SELECT value FROM meta WHERE key = 'seeded'`).first();
   if (!seeded) {
@@ -125,4 +131,73 @@ export async function savePost(p: PostInput): Promise<number> {
 export async function deletePost(id: number) {
   await ensureSchema();
   await db().prepare(`DELETE FROM posts WHERE id=?`).bind(id).run();
+}
+
+// ---------- small key/value settings ----------
+export async function getMeta(key: string): Promise<string | null> {
+  await ensureSchema();
+  const r = await db().prepare('SELECT value FROM meta WHERE key=?').bind(key).first<{ value: string }>();
+  return r?.value ?? null;
+}
+export async function setMeta(key: string, value: string) {
+  await ensureSchema();
+  await db().prepare('INSERT OR REPLACE INTO meta (key,value) VALUES (?,?)').bind(key, value).run();
+}
+
+// ---------- images ----------
+export const MAX_IMAGE_BYTES = 1_300_000;
+
+export async function saveImage(bytes: Uint8Array): Promise<string> {
+  await ensureSchema();
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  await db().prepare('INSERT INTO media (id,mime,data,size,created_at) VALUES (?,?,?,?,?)').bind(id, 'image/jpeg', btoa(bin), bytes.length, new Date().toISOString()).run();
+  return id;
+}
+
+export async function getImage(id: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  await ensureSchema();
+  const r = await db().prepare('SELECT mime, data FROM media WHERE id=?').bind(id).first<{ mime: string; data: string }>();
+  if (!r) return null;
+  const bin = atob(r.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { mime: r.mime, bytes };
+}
+
+// ---------- newsletters ----------
+export type Newsletter = { id: number; subject: string; preview_text: string; body: string; status: 'draft' | 'sending' | 'sent'; sent_at: string | null; broadcast_id: string | null; created_at: string; updated_at: string };
+
+export async function listNewsletters(): Promise<Newsletter[]> {
+  await ensureSchema();
+  return (await db().prepare('SELECT * FROM newsletters ORDER BY COALESCE(sent_at, created_at) DESC').all<Newsletter>()).results;
+}
+export async function getNewsletter(id: number): Promise<Newsletter | null> {
+  await ensureSchema();
+  return (await db().prepare('SELECT * FROM newsletters WHERE id=?').bind(id).first<Newsletter>()) ?? null;
+}
+export async function saveNewsletter(n: { id?: number; subject: string; preview_text: string; body: string }): Promise<number> {
+  await ensureSchema();
+  const now = new Date().toISOString();
+  if (n.id) {
+    await db().prepare(`UPDATE newsletters SET subject=?, preview_text=?, body=?, updated_at=? WHERE id=? AND status='draft'`).bind(n.subject, n.preview_text, n.body, now, n.id).run();
+    return n.id;
+  }
+  const r = await db().prepare('INSERT INTO newsletters (subject,preview_text,body,status,created_at,updated_at) VALUES (?,?,?,?,?,?)').bind(n.subject, n.preview_text, n.body, 'draft', now, now).run();
+  return Number(r.meta.last_row_id);
+}
+export async function deleteNewsletter(id: number) {
+  await ensureSchema();
+  await db().prepare(`DELETE FROM newsletters WHERE id=? AND status!='sending'`).bind(id).run();
+}
+/** Claims a draft for sending so a double click cannot send it twice. Returns true if claimed. */
+export async function claimNewsletter(id: number): Promise<boolean> {
+  await ensureSchema();
+  const r = await db().prepare(`UPDATE newsletters SET status='sending', updated_at=? WHERE id=? AND status='draft'`).bind(new Date().toISOString(), id).run();
+  return (r.meta.changes ?? 0) > 0;
+}
+export async function finishNewsletter(id: number, ok: boolean, broadcastId?: string) {
+  if (ok) await db().prepare(`UPDATE newsletters SET status='sent', sent_at=?, broadcast_id=?, updated_at=? WHERE id=?`).bind(new Date().toISOString(), broadcastId ?? null, new Date().toISOString(), id).run();
+  else await db().prepare(`UPDATE newsletters SET status='draft', updated_at=? WHERE id=?`).bind(new Date().toISOString(), id).run();
 }

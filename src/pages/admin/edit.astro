@@ -40,8 +40,10 @@ const isPublished = post?.status === 'published';
             <button type="button" data-md="quote" title="Quote">“ ”</button>
             <button type="button" data-md="list" title="Bulleted list">• List</button>
             <button type="button" data-md="link" title="Link">Link</button>
+            <button type="button" data-md="image" title="Insert a picture">Picture</button>
             <div class="tabs"><button type="button" class="on" data-tab="write">Write</button><button type="button" data-tab="preview">Preview</button></div>
           </div>
+          <input type="file" id="img-input" accept="image/*" hidden />
           <textarea id="body" name="body" required>{post?.body ?? ''}</textarea>
           <div id="preview" class="prose" hidden></div>
           <div class="count" id="count"></div>
@@ -72,55 +74,6 @@ const isPublished = post?.status === 'published';
   </div>
 </Base>
 <script>
-  const ta = document.getElementById('body') as HTMLTextAreaElement;
-  const preview = document.getElementById('preview') as HTMLElement;
-  const count = document.getElementById('count') as HTMLElement;
-  const form = document.getElementById('post-form') as HTMLFormElement;
-  let dirty = false;
-
-  function updateCount() {
-    const words = ta.value.trim().split(/\s+/).filter(Boolean).length;
-    count.textContent = `${words} words · about ${Math.max(1, Math.round(words / 200))} min read`;
-  }
-  ta.addEventListener('input', () => { dirty = true; updateCount(); });
-  form.addEventListener('input', () => { dirty = true; });
-  form.addEventListener('submit', () => { dirty = false; });
-  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); } });
-  updateCount();
-
-  function wrap(before: string, after = before, placeholder = 'text') {
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    const sel = ta.value.slice(s, e) || placeholder;
-    ta.setRangeText(before + sel + after, s, e, 'select');
-    ta.focus(); dirty = true; updateCount();
-  }
-  function linePrefix(prefix: string) {
-    const s = ta.selectionStart;
-    const start = ta.value.lastIndexOf('\n', s - 1) + 1;
-    ta.setRangeText(prefix, start, start, 'end');
-    ta.focus(); dirty = true; updateCount();
-  }
-  document.querySelectorAll<HTMLButtonElement>('[data-md]').forEach((b) => b.addEventListener('click', () => {
-    switch (b.dataset.md) {
-      case 'bold': wrap('**'); break;
-      case 'italic': wrap('*'); break;
-      case 'h2': linePrefix('## '); break;
-      case 'h3': linePrefix('### '); break;
-      case 'quote': linePrefix('> '); break;
-      case 'list': linePrefix('- '); break;
-      case 'link': { const url = prompt('Link address (https://…)'); if (url) wrap('[', `](${url})`, 'link text'); break; }
-    }
-  }));
-
-  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', async () => {
-    document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
-    const showPreview = b.dataset.tab === 'preview';
-    ta.hidden = showPreview; preview.hidden = !showPreview;
-    document.querySelector<HTMLElement>('.toolbar')!.querySelectorAll('[data-md]').forEach((x) => ((x as HTMLButtonElement).disabled = showPreview));
-    if (showPreview) {
-      preview.textContent = 'Loading preview…';
-      const res = await fetch('/api/admin/preview', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: ta.value });
-      preview.innerHTML = res.ok ? (await res.text()) || '<p><em>Nothing to preview yet.</em></p>' : '<p>Preview unavailable. Please sign in again.</p>';
-    }
-  }));
+  import { initEditor } from '../../scripts/editor';
+  initEditor({ previewUrl: '/api/admin/preview' });
 </script>

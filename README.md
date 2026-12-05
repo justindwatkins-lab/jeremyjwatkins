@@ -37,3 +37,10 @@ npm run build && npx wrangler dev
 - Posts are written in simple Markdown; the editor has a toolbar and a Preview tab.
 - Raw HTML typed into a post is shown as plain text (not run), for safety.
 - Blog images are not supported yet (would need Cloudflare R2). Link to hosted images for now.
+
+## Newsletters and pictures
+
+- **Admin → Newsletters**: write in the same editor as blog posts, add pictures with the **Picture** button (resized automatically, stored in the database), Preview shows the email as readers see it, **Send test** emails one address, **Send newsletter** goes to every confirmed subscriber via a Resend broadcast.
+- Before sending: set `mailingAddress` in `src/site.config.ts` (required in marketing email), verify the domain in Resend, and add the `RESEND_API_KEY` secret.
+- Free Resend plan: 100 transactional emails/day (each new signup uses 2); broadcasts have no daily cap up to 1,000 contacts.
+- Signup sources: `home-newsletter` (newsletter only) vs. the free-chapter forms (send the two PDFs from `public/downloads/` after confirmation).

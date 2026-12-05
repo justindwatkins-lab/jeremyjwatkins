@@ -1,0 +1,97 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import '../../styles/admin.css';
+import { isAdmin } from '../../lib/auth';
+import { ensureSchema, db, getNewsletter } from '../../lib/db';
+import { mailConfigured } from '../../lib/mail';
+import { site } from '../../site.config';
+
+if (!(await isAdmin(Astro.request))) return Astro.redirect('/admin');
+await ensureSchema();
+const id = Number(Astro.url.searchParams.get('id') || 0);
+const nl = id ? await getNewsletter(id) : null;
+if (id && !nl) return Astro.redirect('/admin?tab=newsletters');
+const sent = nl?.status === 'sent';
+const locked = nl && nl.status !== 'draft';
+const confirmed = Number((await db().prepare('SELECT COUNT(*) AS n FROM subscribers WHERE confirmed=1').first<{ n: number }>())?.n ?? 0);
+const addressMissing = site.mailingAddress.includes('[');
+const note = Astro.url.searchParams.get('note');
+const err = Astro.url.searchParams.get('error');
+---
+<Base title={nl ? 'Edit newsletter' : 'New newsletter'} noindex bare>
+  <div class="adm">
+    <div class="adm-bar"><div class="in">
+      <a class="brand" href="/admin" style="border:0">JW · ADMIN</a>
+      <a href="/admin?tab=newsletters">← All newsletters</a>
+    </div></div>
+    <form class="adm-wrap" method="post" action="/api/admin/newsletter-save" id="post-form">
+      {nl && <input type="hidden" name="id" value={nl.id} />}
+      <div class="adm-top"><h1>{nl ? (sent ? 'Sent newsletter' : 'Edit newsletter') : 'New newsletter'}</h1></div>
+      {note && <div class="adm-note">{note}</div>}
+      {err && <div class="adm-note warn">{err}</div>}
+      {sent && <div class="adm-note">This newsletter was sent and can no longer be changed.</div>}
+      {nl?.status === 'sending' && <div class="adm-note warn">This newsletter is being sent (or a send was interrupted). Check Resend before trying again.</div>}
+      {!mailConfigured() && <div class="adm-note warn">Email sending isn’t switched on yet (no Resend key). You can write and preview, but test and send won’t work until it is.</div>}
+      {addressMissing && <div class="adm-note warn">Add your mailing address in <code>site.config.ts</code> (<code>mailingAddress</code>) before sending. Newsletters are required to include one.</div>}
+      <div class="editor-grid">
+        <div>
+          <div class="field"><label for="subject">Subject line</label><input class="title-input" id="subject" name="subject" type="text" required maxlength="150" value={nl?.subject ?? ''} placeholder="What the email is about" disabled={!!locked} /></div>
+          <div class="field"><label for="preview_text">Preview text <span style="text-transform:none;letter-spacing:0">(the grey line shown after the subject in most inboxes)</span></label><input id="preview_text" name="preview_text" type="text" maxlength="160" value={nl?.preview_text ?? ''} disabled={!!locked} /></div>
+          <div class="field" style="margin-bottom:0"><label for="body">Newsletter</label></div>
+          <div class="toolbar" role="toolbar" aria-label="Formatting">
+            <button type="button" data-md="bold" title="Bold"><b>B</b></button>
+            <button type="button" data-md="italic" title="Italic"><i>I</i></button>
+            <button type="button" data-md="h2" title="Heading">H</button>
+            <button type="button" data-md="h3" title="Subheading">h</button>
+            <button type="button" data-md="quote" title="Quote">“ ”</button>
+            <button type="button" data-md="list" title="Bulleted list">• List</button>
+            <button type="button" data-md="link" title="Link">Link</button>
+            <button type="button" data-md="image" title="Insert a picture">Picture</button>
+            <div class="tabs"><button type="button" class="on" data-tab="write">Write</button><button type="button" data-tab="preview">Preview</button></div>
+          </div>
+          <input type="file" id="img-input" accept="image/*" hidden />
+          <textarea id="body" name="body" required readonly={!!locked}>{nl?.body ?? ''}</textarea>
+          <div id="preview" class="prose" hidden></div>
+          <div class="count" id="count"></div>
+          <p class="hint" style="margin-top:12px">Tip: the Preview tab shows the email as readers will see it. Pictures are uploaded automatically and resized.</p>
+        </div>
+        <aside class="actions-col">
+          {!locked && (
+            <div class="panel">
+              <h2>Save</h2>
+              <button class="btn btn--primary" type="submit">Save draft</button>
+            </div>
+          )}
+          {nl && !locked && (
+            <>
+              <div class="panel">
+                <h2>Send a test</h2>
+                <p class="hint" style="margin:0 0 12px">Sends only to the address below. Save your changes first.</p>
+                <div class="field"><label for="test_to">Email address</label><input id="test_to" name="test_to" type="email" value={site.replyTo} form="test-form" /></div>
+                <button class="btn btn--outline" type="submit" form="test-form">Send test</button>
+              </div>
+              <div class="panel">
+                <h2>Send to everyone</h2>
+                <p class="hint" style="margin:0 0 12px">Goes to all confirmed subscribers ({confirmed} right now). This can’t be undone.</p>
+                <button class="btn btn--primary" type="submit" form="send-form" disabled={addressMissing || !mailConfigured()}>Send newsletter</button>
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
+    </form>
+    {nl && !locked && (
+      <>
+        <form id="test-form" method="post" action="/api/admin/newsletter-test"><input type="hidden" name="id" value={nl.id} /></form>
+        <form id="send-form" method="post" action="/api/admin/newsletter-send" data-confirm={`Send “${nl.subject}” to ${confirmed} subscriber${confirmed === 1 ? '' : 's'} now? This cannot be undone.`}><input type="hidden" name="id" value={nl.id} /></form>
+      </>
+    )}
+  </div>
+</Base>
+<script>
+  import { initEditor } from '../../scripts/editor';
+  initEditor({ previewUrl: '/api/admin/preview?mode=email' });
+  document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
+    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm || 'Are you sure?')) e.preventDefault(); }));
+</script>
