@@ -22,6 +22,20 @@ import { site } from '../site.config';
     </div>
   </section>
 
+  <section class="band band--navy" id="group-pricing" style="padding:72px 0">
+    <div class="container narrow center">
+      <div class="eyebrow">Group Order Pricing</div>
+      <h2 class="h2" style="margin-top:12px">Volume discounts for churches, schools &amp; small groups</h2>
+      <div class="tiers">
+        <div><b>10–24 copies</b><span>25% off retail</span></div>
+        <div><b>25–49 copies</b><span>35% off retail</span></div>
+        <div><b>50+ copies</b><span>45% off retail</span></div>
+      </div>
+      <p class="lead" style="font-size:16px;margin:0 0 28px">Tell us roughly how many copies you need and Jeremy will reply with an exact invoice quote and shipping estimate.</p>
+      <a class="btn btn--light" href="/contact?topic=bulk#c-topic">Request a Group Quote</a>
+    </div>
+  </section>
+
   <section class="band band--white">
     <div class="container split" style="align-items:flex-start">
       <div class="text" style="flex:1 1 520px">
@@ -34,6 +48,10 @@ import { site } from '../site.config';
               <option>Reader Question</option><option>Speaking / Teaching Request</option><option>Church / Group Bulk Order</option><option>Podcast / Media Interview</option><option>Other</option>
             </select></div>
           <div class="field"><label for="c-org">Organization / Church &amp; City (Optional)</label><input id="c-org" name="organization" type="text" placeholder="Church, school, or group name" /></div>
+          <div class="field" id="qty-field"><label for="c-qty">Estimated Quantity (Optional)</label>
+            <select id="c-qty" name="quantity">
+              <option value="">Not sure yet</option><option>Fewer than 10 copies</option><option>10–24 copies</option><option>25–49 copies</option><option>50+ copies</option>
+            </select></div>
           <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" placeholder="How can Jeremy help you or your group?" required></textarea></div>
           <button class="btn btn--primary" type="submit">Send Message</button>
           <p class="form-msg" id="contact-msg" role="status" aria-live="polite"></p>
@@ -48,6 +66,15 @@ import { site } from '../site.config';
     </div>
   </section>
 </Base>
+<script>
+  const topic = document.getElementById('c-topic') as HTMLSelectElement;
+  const qtyField = document.getElementById('qty-field') as HTMLElement;
+  const qty = document.getElementById('c-qty') as HTMLSelectElement;
+  const syncQty = () => { const bulk = topic.value === 'Church / Group Bulk Order'; qtyField.hidden = !bulk; qty.disabled = !bulk; };
+  if (new URLSearchParams(location.search).get('topic') === 'bulk') topic.value = 'Church / Group Bulk Order';
+  topic.addEventListener('change', syncQty);
+  syncQty();
+</script>
 <script>
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const msg = document.getElementById('contact-msg') as HTMLElement;

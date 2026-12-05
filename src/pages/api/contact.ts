@@ -20,18 +20,19 @@ export const POST: APIRoute = async ({ request }) => {
   const email = String(f.get('email') || '').trim().slice(0, 254);
   const topic = String(f.get('topic') || 'Other').trim().slice(0, 80);
   const organization = String(f.get('organization') || '').trim().slice(0, 160);
+  const quantity = String(f.get('quantity') || '').trim().slice(0, 40);
   const message = String(f.get('message') || '').trim().slice(0, 5000);
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(false, 'Please fill in your name, a valid email, and a message.', 400);
 
   await ensureSchema();
-  await db().prepare('INSERT INTO messages (name,email,topic,organization,message,created_at) VALUES (?,?,?,?,?,?)')
-    .bind(name, email, topic, organization, message, new Date().toISOString()).run();
+  await db().prepare('INSERT INTO messages (name,email,topic,organization,quantity,message,created_at) VALUES (?,?,?,?,?,?,?)')
+    .bind(name, email, topic, organization, quantity, message, new Date().toISOString()).run();
 
   await sendEmail({
     to: site.contactEmail,
     replyTo: email,
     subject: `[Website] ${topic} — ${name}`,
-    html: emailShell(`<p><b>${escapeHtml(topic)}</b></p><p>From: ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;${organization ? '<br>Organization: ' + escapeHtml(organization) : ''}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`),
+    html: emailShell(`<p><b>${escapeHtml(topic)}</b></p><p>From: ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;${organization ? '<br>Organization: ' + escapeHtml(organization) : ''}${quantity ? '<br>Estimated quantity: <b>' + escapeHtml(quantity) + '</b>' : ''}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`),
   });
   return reply(true, 'Thank you—your message has been sent. Jeremy reads every note personally.');
 };

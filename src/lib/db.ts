@@ -40,6 +40,8 @@ async function setup() {
   // Columns added after the first release (safe to run every time).
   const cols = (await d.prepare(`PRAGMA table_info(subscribers)`).all<{ name: string }>()).results.map((c) => c.name);
   if (!cols.includes('last_email_at')) await d.prepare(`ALTER TABLE subscribers ADD COLUMN last_email_at TEXT`).run();
+  const mcols = (await d.prepare(`PRAGMA table_info(messages)`).all<{ name: string }>()).results.map((c) => c.name);
+  if (!mcols.includes('quantity')) await d.prepare(`ALTER TABLE messages ADD COLUMN quantity TEXT NOT NULL DEFAULT ''`).run();
 
   const seeded = await d.prepare(`SELECT value FROM meta WHERE key = 'seeded'`).first();
   if (!seeded) {
