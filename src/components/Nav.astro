@@ -3,6 +3,7 @@ import { site, nav } from '../site.config';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const active = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 ---
+<div class="coming-bar"><div class="container">Coming Soon <span>·</span> <i>Proverbial Apologetics</i> releases in 2027. <a href="/#free-chapter">Get the free first chapter &rarr;</a></div></div>
 <header class="site-header" id="top">
   <div class="container">
     <a class="brand" href="/">JEREMY J. WATKINS</a>

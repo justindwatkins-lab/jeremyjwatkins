@@ -161,3 +161,9 @@ p{margin:0}
 }
 
 @media (max-width:420px){.brand{font-size:16px;letter-spacing:.12em}}
+
+.coming-bar{background:var(--silver);color:var(--navy);font-size:12.5px;letter-spacing:.06em;text-align:center}
+.coming-bar .container{padding-top:9px;padding-bottom:9px}
+.coming-bar span{margin:0 6px;opacity:.6}
+.coming-bar i{font-family:'Cormorant Garamond',serif;font-size:15px;letter-spacing:0}
+.coming-bar a{font-weight:600;border-bottom:1px solid var(--navy);margin-left:6px;white-space:nowrap}

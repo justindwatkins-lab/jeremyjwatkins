@@ -27,7 +27,7 @@ export const site = {
   academyName: 'Watkins Wrecking Crew Martial Arts',
   academyUrl: 'https://WatkinsWreckingCrew.com',
   academyLocation: 'Arlington, Texas',
-  year: 2027,
+  year: '2026–2027',
 };
 
 export const categories = [
