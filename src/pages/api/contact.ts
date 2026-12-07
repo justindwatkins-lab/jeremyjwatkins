@@ -24,6 +24,11 @@ export const POST: APIRoute = async ({ request }) => {
   const message = String(f.get('message') || '').trim().slice(0, 5000);
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply(false, 'Please fill in your name, a valid email, and a message.', 400);
 
+  // Quietly drop obvious SEO / link-building spam (the sender sees the normal thank-you).
+  const spamWords = /\bSEO\b|backlink|link[- ]?building|guest post|first page of google|google rank|rank(ing)? (your|higher)|digital marketing|website traffic|search engine optimi/i;
+  const links = (message.match(/https?:\/\/|www\./gi) || []).length;
+  if (spamWords.test(`${name} ${organization} ${message}`) || links >= 3) return reply(true, 'Thank you—your message has been sent. Jeremy reads every note personally.');
+
   await ensureSchema();
   await db().prepare('INSERT INTO messages (name,email,topic,organization,quantity,message,created_at) VALUES (?,?,?,?,?,?,?)')
     .bind(name, email, topic, organization, quantity, message, new Date().toISOString()).run();

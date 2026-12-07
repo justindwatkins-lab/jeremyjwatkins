@@ -121,9 +121,15 @@ if (authed) {
         {tab === 'messages' && (
           <>
             <div class="adm-top"><div><h1>Messages</h1><p class="hint">Everything sent through the Contact form (also emailed to you once email is set up).</p></div></div>
+            {Astro.url.searchParams.get('removed') && <div class="adm-note">Message{Astro.url.searchParams.get('removed') === '1' ? '' : 's'} deleted.</div>}
+            {msgs.length > 0 && (
+            <form method="post" action="/api/admin/message-delete" id="msg-form" data-confirm="Delete the selected messages? This cannot be undone.">
+            <div class="adm-top" style="margin:0 0 16px;align-items:center"><label style="font-size:14px;cursor:pointer"><input type="checkbox" id="msg-all" style="margin-right:8px" />Select all</label><button class="del" type="submit" style="font-size:14px">Delete selected</button></div>
             {msgs.map((m) => (
-              <div class="msg"><div class="h"><b style="color:var(--navy)">{m.name}</b><a href={`mailto:${m.email}`}>{m.email}</a><span>{m.topic}</span>{m.organization && <span>{m.organization}</span>}{m.quantity && <span><b>Qty:</b> {m.quantity}</span>}<span>{formatDate(m.created_at)}</span></div><div style="white-space:pre-wrap;font-size:15px;line-height:1.7">{m.message}</div></div>
+              <div class="msg"><div class="h"><input type="checkbox" name="id" value={m.id} class="msg-cb" aria-label={`Select message from ${m.name}`} /><button class="del" type="submit" name="one" value={m.id} formaction="/api/admin/message-delete" onclick="return confirm('Delete this message?')" style="margin-left:auto;order:9">Delete</button><b style="color:var(--navy)">{m.name}</b><a href={`mailto:${m.email}`}>{m.email}</a><span>{m.topic}</span>{m.organization && <span>{m.organization}</span>}{m.quantity && <span><b>Qty:</b> {m.quantity}</span>}<span>{formatDate(m.created_at)}</span></div><div style="white-space:pre-wrap;font-size:15px;line-height:1.7">{m.message}</div></div>
             ))}
+            </form>
+            )}
             {msgs.length === 0 && <div class="adm-note">No messages yet.</div>}
           </>
         )}
@@ -133,6 +139,8 @@ if (authed) {
   </div>
 </Base>
 <script>
+  const all = document.getElementById('msg-all') as HTMLInputElement | null;
+  all?.addEventListener('change', () => document.querySelectorAll<HTMLInputElement>('.msg-cb').forEach((c) => (c.checked = all.checked)));
   document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
     f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm || 'Are you sure?')) e.preventDefault(); }));
 </script>
