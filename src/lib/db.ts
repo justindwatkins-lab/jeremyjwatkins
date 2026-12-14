@@ -40,6 +40,7 @@ async function setup() {
   // Columns added after the first release (safe to run every time).
   const cols = (await d.prepare(`PRAGMA table_info(subscribers)`).all<{ name: string }>()).results.map((c) => c.name);
   if (!cols.includes('last_email_at')) await d.prepare(`ALTER TABLE subscribers ADD COLUMN last_email_at TEXT`).run();
+  await d.prepare(`CREATE TABLE IF NOT EXISTS clicks (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)`).run();
   const mcols = (await d.prepare(`PRAGMA table_info(messages)`).all<{ name: string }>()).results.map((c) => c.name);
   if (!mcols.includes('quantity')) await d.prepare(`ALTER TABLE messages ADD COLUMN quantity TEXT NOT NULL DEFAULT ''`).run();
 

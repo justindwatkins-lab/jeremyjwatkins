@@ -13,9 +13,8 @@ export const site = {
   newsletterFrom: 'Jeremy J. Watkins <jeremy@jeremyjwatkins.com>', // must be on a domain verified in Resend
   replyTo: 'jeremy@jeremyjwatkins.com',
 
-  // TODO: real purchase links
-  paperbackUrl: '#',
-  ebookUrl: '#',
+  // Amazon listing. The site sends visitors through /go/amazon so clicks can be counted in Admin.
+  amazonUrl: 'https://a.co/d/07L8tCWw',
 
   // TODO: drop the real files into /public/downloads/ and keep these names (or change them here)
   chapterOnePdf: '/downloads/chapter-1.pdf',
@@ -27,7 +26,7 @@ export const site = {
   academyName: 'Watkins Wrecking Crew Martial Arts',
   academyUrl: 'https://WatkinsWreckingCrew.com',
   academyLocation: 'Arlington, Texas',
-  year: '2026–2027',
+  year: 2026,
 };
 
 export const categories = [

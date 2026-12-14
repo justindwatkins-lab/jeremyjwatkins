@@ -51,3 +51,7 @@ Every newsletter ends with an Unsubscribe link (Resend handles the page and stop
 1. Resend → **Webhooks → Add Webhook**, URL `https://jeremyjwatkins.com/api/resend-webhook`, event **contact.updated**.
 2. Copy its signing secret (starts with `whsec_`) and add it in Cloudflare as a Secret named `RESEND_WEBHOOK_SECRET`, then redeploy.
 Admin → Subscribers also has a **Remove** button per person.
+
+## Book link and click counting
+
+The Amazon address lives in `src/site.config.ts` (`amazonUrl`). Every "Buy on Amazon" button points at `/go/amazon?from=<place>`, which records the click (time and button only, no personal data) and redirects to Amazon. Admin → **Book Clicks** shows totals and a 14-day chart. Counts clicks, not sales.

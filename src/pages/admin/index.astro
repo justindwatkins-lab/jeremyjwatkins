@@ -9,7 +9,7 @@ import { mailConfigured } from '../../lib/mail';
 
 const configured = adminConfigured();
 const authed = await isAdmin(Astro.request);
-const tab = ['posts', 'subscribers', 'newsletters', 'messages'].includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'posts';
+const tab = ['posts', 'subscribers', 'newsletters', 'messages', 'clicks'].includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'posts';
 const err = Astro.url.searchParams.get('error');
 
 let posts: Awaited<ReturnType<typeof listAll>> = [];
@@ -17,13 +17,28 @@ let subs: any[] = [];
 let msgs: any[] = [];
 let nls: Awaited<ReturnType<typeof listNewsletters>> = [];
 let confirmedCount = 0;
+let clickRows: { source: string; created_at: string }[] = [];
 if (authed) {
   await ensureSchema();
   if (tab === 'posts') posts = await listAll();
   if (tab === 'subscribers') subs = (await db().prepare('SELECT email, first_name, confirmed, source, created_at FROM subscribers ORDER BY created_at DESC').all()).results;
   if (tab === 'newsletters') { nls = await listNewsletters(); confirmedCount = Number((await db().prepare('SELECT COUNT(*) AS n FROM subscribers WHERE confirmed=1').first<{ n: number }>())?.n ?? 0); }
+  if (tab === 'clicks') clickRows = (await db().prepare("SELECT source, created_at FROM clicks WHERE target='amazon' ORDER BY created_at DESC LIMIT 20000").all<{ source: string; created_at: string }>()).results;
   if (tab === 'messages') msgs = (await db().prepare('SELECT * FROM messages ORDER BY created_at DESC LIMIT 100').all()).results;
 }
+const etDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const todayKey = etDay(new Date().toISOString());
+const dayMs = 86400000;
+const keyDaysAgo = (n: number) => etDay(new Date(Date.now() - n * dayMs).toISOString());
+const perDay = new Map<string, number>();
+const perSource = new Map<string, number>();
+for (const c of clickRows) { const k = etDay(c.created_at); perDay.set(k, (perDay.get(k) ?? 0) + 1); }
+const since = (n: number) => clickRows.filter((c) => c.created_at >= new Date(Date.now() - n * dayMs).toISOString());
+const last7 = since(7), last30 = since(30);
+for (const c of last30) { const s = c.source || 'other'; perSource.set(s, (perSource.get(s) ?? 0) + 1); }
+const sourceLabel: Record<string, string> = { home: 'Home page (top button)', 'home-lower': 'Home page (lower button)', book: 'The Book page', other: 'Other' };
+const days = Array.from({ length: 14 }, (_, i) => { const k = keyDaysAgo(13 - i); return { k, n: perDay.get(k) ?? 0 }; });
+const maxDay = Math.max(1, ...days.map((d) => d.n));
 ---
 <Base title="Admin" noindex bare>
   <div class="adm">
@@ -52,6 +67,7 @@ if (authed) {
         <a href="/admin?tab=subscribers" class={tab === 'subscribers' ? 'on' : ''}>Subscribers</a>
         <a href="/admin?tab=newsletters" class={tab === 'newsletters' ? 'on' : ''}>Newsletters</a>
         <a href="/admin?tab=messages" class={tab === 'messages' ? 'on' : ''}>Messages</a>
+        <a href="/admin?tab=clicks" class={tab === 'clicks' ? 'on' : ''}>Book Clicks</a>
         <a href="/" target="_blank" rel="noopener">View site ↗</a>
         <form method="post" action="/api/admin/logout" style="margin:0"><button class="link" type="submit">Sign out</button></form>
       </div></div>
@@ -116,6 +132,29 @@ if (authed) {
                 {nls.length === 0 && <tr><td colspan="4">No newsletters yet. Click “New newsletter” to write the first one.</td></tr>}
               </tbody>
             </table>
+          </>
+        )}
+        {tab === 'clicks' && (
+          <>
+            <div class="adm-top"><div><h1>Book Clicks</h1><p class="hint">How many times visitors clicked “Buy on Amazon” on this site. This counts clicks, not sales. Amazon’s own sales reports show actual purchases.</p></div></div>
+            <div class="stat-row">
+              <div class="stat"><b>{perDay.get(todayKey) ?? 0}</b><span>Today</span></div>
+              <div class="stat"><b>{last7.length}</b><span>Last 7 days</span></div>
+              <div class="stat"><b>{last30.length}</b><span>Last 30 days</span></div>
+              <div class="stat"><b>{clickRows.length}</b><span>All time</span></div>
+            </div>
+            <h2 class="adm-h2">Last 14 days</h2>
+            <div class="bars">
+              {days.map((d) => (
+                <div class="bar" title={`${d.k}: ${d.n}`}><i style={`height:${Math.round((d.n / maxDay) * 100)}%`}></i><em>{d.n}</em><small>{d.k.slice(5)}</small></div>
+              ))}
+            </div>
+            <h2 class="adm-h2">Where they clicked (last 30 days)</h2>
+            <table class="adm-table"><thead><tr><th>Button</th><th>Clicks</th></tr></thead><tbody>
+              {[...perSource.entries()].sort((a, b) => b[1] - a[1]).map(([s, n]) => <tr><td>{sourceLabel[s] ?? s}</td><td>{n}</td></tr>)}
+              {perSource.size === 0 && <tr><td colspan="2">No clicks yet.</td></tr>}
+            </tbody></table>
+            <p class="hint" style="margin-top:16px">Obvious search-engine bots are not counted. Days are shown in Eastern time.</p>
           </>
         )}
         {tab === 'messages' && (
